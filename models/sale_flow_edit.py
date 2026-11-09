@@ -137,19 +137,40 @@ class SaleOrderInherit(models.Model):
 
     def _compute_ei_total(self):
         for order in self:
-            picking = self.env['stock.picking'].search([
+            pick_domain = [
                 ('sale_id', '=', order.id),
-                ('name', 'ilike', 'PICK')
-            ], limit=1)
+                '|', ('picking_type_id.sequence_code', '=', 'PICK'), ('name', 'ilike', 'PICK'),
+            ]
+            # Prioridad 1: PICK efectivamente finalizado ('done')
+            pickings = self.env['stock.picking'].search(
+                pick_domain + [('state', '=', 'done')],
+                order='date_done desc, id desc'
+            )
 
-            if not picking:
-                picking = self.env['stock.picking'].search([
-                    ('sale_id', '=', order.id)
-                ], limit=1)
+            # Prioridad 2: Si aún no está finalizado, PICK activo no cancelado
+            if not pickings:
+                pickings = self.env['stock.picking'].search(
+                    pick_domain + [('state', 'not in', ('cancel', 'draft'))],
+                    order='id desc'
+                )
+
+            # Prioridad 3: Flujo sin PICK intermedio (1 o 2 pasos), albarán finalizado
+            if not pickings:
+                pickings = self.env['stock.picking'].search([
+                    ('sale_id', '=', order.id),
+                    ('state', '=', 'done')
+                ], order='date_done desc, id desc')
+
+            # Prioridad 4: Cualquier albarán activo no cancelado
+            if not pickings:
+                pickings = self.env['stock.picking'].search([
+                    ('sale_id', '=', order.id),
+                    ('state', 'not in', ('cancel', 'draft'))
+                ], order='id desc')
 
             total = 0
-            if picking:
-                for move in picking.move_ids:
+            for picking in pickings:
+                for move in picking.move_ids.filtered(lambda m: m.state != 'cancel'):
                     qty = move.quantity if move.quantity > 0 else move.product_uom_qty
                     total += int(qty)
 
