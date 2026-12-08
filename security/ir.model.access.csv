@@ -4,3 +4,5 @@ access_carriers_list_editor,carriers.list editor access,model_carriers_list,grou
 access_sale_order_attachment,access.sale.order.attachment,model_sale_order_attachment,group_guideline_attacher,1,1,1,1
 access_sale_order_attachment_read,access.sale.order.attachment.read,model_sale_order_attachment,base.group_user,1,0,0,0
 access_sale_order_ei_user,sale.order.ei.user,model_sale_order_ei,base.group_user,1,0,0,0
+access_sale_order_shipping_guide_read,sale.order.shipping.guide.read,model_sale_order_shipping_guide,base.group_user,1,0,0,0
+access_sale_order_shipping_guide_write,sale.order.shipping.guide.write,model_sale_order_shipping_guide,group_shipping_guide_writer,1,1,1,1
